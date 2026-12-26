@@ -1,6 +1,6 @@
 # TET3D
 
-[Play in your browser](https://tet3d.waveletlab.chatgpt.site)
+[Play in your browser](https://sergforce.github.io/tet3d/)
 
 Rotate pieces on three axes and send them down a neon well. Fill a complete layer to clear it. Red cells on the landing map warn about hidden gaps.
 
