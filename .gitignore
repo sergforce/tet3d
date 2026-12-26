@@ -1,0 +1,15 @@
+# Local sound generation files. The named originals live in assets/audio/.
+/music-*.wav
+/music-*.dat
+
+# Local publication and submission files
+/tet3d-site/
+/tet3d-r*.tar
+/astra-submission.md
+
+# Machine-specific files
+.DS_Store
+Thumbs.db
+node_modules/
+.env
+.env.local
