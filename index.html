@@ -134,10 +134,27 @@ main.duel{width:min(98vw,2600px,191vh)}
  .duel #boards section>aside:last-child,.duel #boards #opponent>aside:last-child{grid-column:1/3}
  .duel #boards section>aside:first-child{grid-row:1}
 }
+
+.bindings{display:inline-flex;align-items:center;gap:4px}
+.faceKey{display:none}
+.padConnected #human .faceKey{display:inline-grid;place-items:center;border-radius:50%;background:#11182b;color:var(--button);border-color:currentColor;min-width:0;width:1.85em;height:1.85em;padding:0}
+.faceX{--button:#65bcff}.faceY{--button:#ffdb58}.faceB{--button:#ff797b}.faceA{--button:#71ed99}
+.padConnected #human .turn canvas{max-width:33%}
+.duel.padConnected #human .turn canvas{max-width:100%}
+.duel.padConnected #human .turn{grid-template-columns:auto auto}
+@media(max-width:1450px){.duel.padConnected #human .turn{grid-template-columns:auto;justify-items:center}.duel.padConnected #human .turn canvas{grid-column:1;grid-row:3}}
+#padHelp{color:#b7ceee;text-align:center;font-size:clamp(11px,1vw,14px);margin:0 6px;line-height:1.45}
+#padHelp b{letter-spacing:.07em}
+#overlay .padSelected{outline:2px solid #76f7ff;outline-offset:2px;box-shadow:0 0 17px #00dfff66}
+#overlay .padSelected:not(#resume){background:#164264}
+#overlay:has(.padSelected) #resume:not(.padSelected){background:#101833cc;color:white;border:1px solid #45537a}
+#human .padKey,.usingPad #human .keyboardKey,#opponent .padKey{display:none}
+.usingPad #human .padKey{display:inline-block;color:#60f4ff}
+@media(max-width:850px){#padHelp{order:3;width:100%}}
 </style>
 <canvas id="sky"></canvas><canvas id="flight"></canvas>
 <main>
-<header><div class="brand"><svg viewBox="0 0 32 32" style="stroke-width:2.6"><path d="M2 9 16 2 30 9 16 16Z M2 16 16 23 30 16 M2 23 16 30 30 23"/></svg>TET<b>3D</b></div>
+<header><div class="brand"><svg viewBox="0 0 32 32" style="stroke-width:2.6"><path d="M2 9 16 2 30 9 16 16Z M2 16 16 23 30 16 M2 23 16 30 30 23"/></svg>TET<b>3D</b></div><div id="padHelp" hidden></div>
 <div class="row"><button id="turbo" hidden aria-pressed="false" title="Demo delay: 250 ms">TURBO</button><button id="menu">Menu</button><button id="pause"><svg viewBox="0 0 20 20"><path d="M6 3V17M14 3V17" stroke-width="4"/></svg><span id="label">Pause</span></button><button id="restart" aria-label="Restart" title="Restart"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 8M4 3v7h7"/></svg></button></div></header>
 <div id="boards"><section id="human">
 <aside>
@@ -152,9 +169,9 @@ main.duel{width:min(98vw,2600px,191vh)}
 <aside>
 <article><h2><svg viewBox="0 0 24 24"><path d="m12 2 10 5v10l-10 5-10-5V7ZM2 7l10 5 10-5M12 12v10"/></svg>NEXT PIECE</h2><canvas id="next" width="400" height="250"></canvas></article>
 <article class="keys"><h2><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M4 9h2m2 0h2m2 0h2m2 0h3M4 12h2m2 0h2m2 0h2m2 0h3M7 16h10"/></svg>CONTROLS</h2>
-<div class="row">Move<span><kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd></span></div>
-<div class="row turn">Rotate X<canvas id="turn0" width="400" height="250" aria-label="After rotating around X"></canvas><kbd>A</kbd></div><div class="row turn">Rotate Y<canvas id="turn1" width="400" height="250" aria-label="After rotating around Y"></canvas><kbd>S</kbd></div><div class="row turn">Rotate Z<canvas id="turn2" width="400" height="250" aria-label="After rotating around Z"></canvas><kbd>D</kbd></div>
-<div class="row">Drop<kbd>Space</kbd></div><div class="row">Pause<kbd>P</kbd></div></article>
+<div class="row">Move<kbd class="padKey">Stick / D-pad</kbd><span class="keyboardKey"><kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd></span></div>
+<div class="row turn">Rotate X<canvas id="turn0" width="400" height="250" aria-label="After rotating around X"></canvas><div class="bindings"><kbd>A</kbd><kbd class="faceKey faceX" aria-label="Gamepad X">X</kbd></div></div><div class="row turn">Rotate Y<canvas id="turn1" width="400" height="250" aria-label="After rotating around Y"></canvas><div class="bindings"><kbd>S</kbd><kbd class="faceKey faceY" aria-label="Gamepad Y">Y</kbd></div></div><div class="row turn">Rotate Z<canvas id="turn2" width="400" height="250" aria-label="After rotating around Z"></canvas><div class="bindings"><kbd>D</kbd><kbd class="faceKey faceB" aria-label="Gamepad B">B</kbd></div></div>
+<div class="row">Drop<div class="bindings"><kbd>Space</kbd><kbd class="faceKey faceA" aria-label="Gamepad A">A</kbd></div></div><div class="row">Pause<kbd class="keyboardKey">P</kbd><kbd class="padKey">Start</kbd></div></article>
 </aside></section></div></main>
 <script>
 const $=id=>document.getElementById(id),ctx=id=>$(id).getContext('2d')
@@ -339,6 +356,86 @@ function renderHistory(){
   return '<tr><td>'+game+'</td><td>'+outcome+'</td><td>'+clockText(ms)+'</td><td>'+score+'</td><td>'+(opponent??'—')+'</td><td>'+levels+'</td><td>'+layers+'</td></tr>'
  }).join('')+'</tbody></table>'
 }
+// Only the human board reads hardware. The same actions drive all control schemes.
+let padMode=false,selected=null,device=null,previous=[],held='',repeatAt=0
+function menuItems(){
+ if(state==='play')return []
+ if(state==='difficulty')return [...skills.map((_,i)=>$('skill'+i)),$('backDifficulty')]
+ if(state==='history')return [$('viewHistory')]
+ return ['resume','versus','demo','viewHistory'].map($).filter(b=>!b.hidden)
+}
+function selectItem(button){
+ selected?.classList.remove('padSelected')
+ selected=button
+ if(selected){
+  selected.classList.add('padSelected')
+  selected.scrollIntoView({block:'nearest'})
+ }
+}
+function padLabels(){
+ if(cpu||!padMode)return
+ selectItem(menuItems()[0])
+ const hint=state!=='play'?'Stick / D-pad · A select · B back':
+  computer?'X turbo · Start pause · Back menu':'Hold LB or RB + X / Y / B to reverse · Back menu'
+ $('padHelp').innerHTML='<b>GAMEPAD</b> &nbsp;'+hint
+}
+function setPadMode(on){
+ if(on===padMode)return
+ padMode=on
+ main.classList.toggle('usingPad',on)
+ $('padHelp').hidden=!on
+ if(on)padLabels()
+ else selectItem(null)
+}
+function pollPad(now){
+ if(!globalThis.navigator?.getGamepads)return
+ let pad
+ try{
+  pad=Array.from(navigator.getGamepads()).find(p=>p&&p.connected!==false&&p.mapping==='standard')
+ }catch{return}
+ if(!pad){
+  if(device!==null){
+   if(padMode&&state==='play'&&!computer)toggle()
+   setPadMode(false)
+   main.classList.remove('padConnected')
+   device=null;previous=[];held=''
+  }
+  return
+ }
+ if(device!==pad.index){main.classList.add('padConnected');device=pad.index;previous=[];held=''}
+ const down=pad.buttons.map(b=>b.pressed)
+ const hit=down.map((b,i)=>b&&!previous[i])
+ previous=down
+ const [x=0,y=0]=pad.axes
+ const stick=Math.max(Math.abs(x),Math.abs(y))>.52?
+  (Math.abs(x)>Math.abs(y)?(x<0?'left':'right'):(y<0?'up':'down')):''
+ const dir=down[12]?'up':down[13]?'down':down[14]?'left':down[15]?'right':stick
+ if(document.hasFocus&&!document.hasFocus()){held=dir;repeatAt=Infinity;return}
+ const moved=dir&&(dir!==held||now>=repeatAt)
+ if(moved)repeatAt=now+(dir!==held?330:state==='play'?120:180)
+ held=dir
+ if(!moved&&![0,1,2,3,4,5,8,9].some(i=>hit[i]))return
+ setPadMode(true)
+ enableSound()
+ if(hit[8]){$('menu').onclick();return}
+ if(hit[9]&&(state==='paused'||state==='play')){toggle();return}
+ if(state!=='play'){
+  if(hit[1]){
+   if(state==='paused')toggle()
+   else if(state!=='menu')$('menu').onclick()
+  }else if(hit[0])selected?.click()
+  else if(moved){
+   const items=menuItems(),step=dir==='down'||dir==='right'?1:-1
+   selectItem(items[(items.indexOf(selected)+step+items.length)%items.length])
+  }
+  return
+ }
+ if(computer){if(hit[2])$('turbo').onclick();return}
+ if(hit[0]){act(' ');return}
+ const axis=[2,3,1].findIndex(i=>hit[i])
+ if(axis!==-1)act('asd'[axis],false,down[4]||down[5]?-1:1)
+ else if(moved)act('arrow'+dir)
+}
 function result(loser){
  state='end'
  if(cpu)return
@@ -348,6 +445,7 @@ function result(loser){
  $('resume').textContent='Rematch'
  $('restart').hidden=$('pause').hidden=true
  $('menu').hidden=false
+ padLabels()
 }
 function mode(s){
  if(s==='end'&&match){finishMatch(cpu);return}
@@ -375,6 +473,7 @@ function mode(s){
  $('menu').hidden=choosing||browsing||s==='menu'
  $('restart').hidden=$('pause').hidden=choosing||browsing||s==='menu'||s==='end'
  $('label').textContent=s==='paused'?'Resume':'Pause'
+ padLabels()
 }
 function toggle(){
  if(state!=='play'&&state!=='paused')return
@@ -392,6 +491,7 @@ $('demo').onclick=()=>start(true)
 $('viewHistory').onclick=()=>mode(state==='history'?'menu':'history')
 $('menu').onclick=()=>{leaveMatch();reset(false,true)}
 $('restart').onclick=()=>match?startMatch():start(computer)
+addEventListener('pointerdown',()=>setPadMode(false))
 addEventListener('blur',()=>{if(state==='play')toggle()})
 }
 const cells=(p=pos,a=piece.blocks)=>a.map(v=>v.map((n,i)=>n+p[i]))
@@ -443,13 +543,14 @@ function lock(){
  if(total>=20&&N===6)resizeWell(10,24)
  hud();spawn()
 }
-function rotation(axis,origin=pos,a=piece.blocks){
+function rotation(axis,origin=pos,a=piece.blocks,sign=1){
  let p=origin.slice()
- a=a.map(v=>{let u=v.slice(),i=(axis+1)%3,j=(axis+2)%3;u[i]=-v[j];u[j]=v[i];return u})
+ a=a.map(v=>{let u=v.slice(),i=(axis+1)%3,j=(axis+2)%3;u[i]=-sign*v[j];u[j]=sign*v[i];return u})
  for(let i=0;i<3;i++){let min=Math.min(...a.map(v=>v[i]));a.forEach(v=>v[i]-=min);p[i]=Math.min(p[i],(i===2?H:N)-1-Math.max(...a.map(v=>v[i])))}
  return [p,a]
 }
 if(!cpu)addEventListener('keydown',e=>{
+ setPadMode(false)
  let k=e.key.toLowerCase()
  if(k==='escape'){$('menu').onclick();return}
  if(state==='menu'||state==='difficulty'||state==='history'||state==='end')return
@@ -460,7 +561,7 @@ if(!cpu)addEventListener('keydown',e=>{
  if(computer)return
  act(k,e.repeat)
 })
-function act(k,repeat=false){
+function act(k,repeat=false,sign=1){
  if(hoverAxis>=0){hoverAxis=-1;draw()}
  if(state!=='play'||drop)return
  if(k===' '){if(!repeat)drop={z:target(),t:0,duration:computer?Math.min(310,delayMs()===250?310:delayMs()):310};return}
@@ -468,7 +569,7 @@ function act(k,repeat=false){
  let p=pos.slice(),a=piece.blocks
  if(axis>=0){
  if(repeat)return
- ;[p,a]=rotation(axis)
+ ;[p,a]=rotation(axis,pos,piece.blocks,sign)
  }else{p[0]+=(k==='arrowright')-(k==='arrowleft');p[1]+=(k==='arrowdown')-(k==='arrowup')}
  if(valid(p,a)){pos=p;piece.blocks=a;if(axis>=0)effect(0);draw()}
 }
@@ -705,7 +806,7 @@ function demoPlan(){
 }
 const interval=()=>Math.max(360,3150*.84**Math.floor(total/10))
 function frame(now){
- if(!cpu)travel(now)
+ if(!cpu){travel(now);pollPad(now)}
  const delta=Math.max(0,now-last),dt=Math.min(100,delta)
  last=now
  if(state==='play'){

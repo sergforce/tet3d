@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/sergforce/tet3d/releases/tag/v1.1.0) — 2026-12-26
+
+- Play and navigate menus with a [standard gamepad](README.md#gamepad). Use either bumper to reverse a rotation.
+- See colored X, Y, B and A buttons alongside keyboard shortcuts while a controller is connected.
+- Switch between keyboard and controller during play. Disconnecting the active controller pauses your game.
+- Added simulated controller tests for menu navigation, movement, rotation, drops, demo speed and disconnects.
+
 ## [1.0.0](https://github.com/sergforce/tet3d/releases/tag/v1.0.0) — 2026-12-26
 
 First public release of [TET3D](https://sergforce.github.io/tet3d/).

@@ -10,6 +10,12 @@ Arrow keys translate the piece across the opening. A, S and D turn it 90 degrees
 
 Gravity advances the piece one cell at a time. Space finds the last reachable position and animates the drop. When the piece locks, the game counts occupied cells in each Z plane. It removes all full planes together, then moves each surviving cube toward the far wall by the number of cleared planes behind it. A blocked spawn ends the game.
 
+## Controller input
+
+The human board polls the first connected gamepad with a standard mapping once per animation frame. D-pad input takes priority over the left stick. The stick uses the stronger axis and ignores deflections up to 52%. A held direction repeats after 330 ms, then every 120 ms in play or 180 ms in menus.
+
+Rotations, drops and menu selections trigger on a new button press. Holding either bumper reverses the rotation in one step, so the game checks only the intended final orientation. Keyboard and gamepad actions use the same movement and collision rules. See the [button map](README.md#gamepad).
+
 ## Scoring and progression
 
 The level starts at 1 and increases every 10 layers. A placement earns `level × (5 × cubes + 500 × layers²)` using the level before the clear and the layers cleared by that placement. The gravity interval starts at 3,150 ms, decreases by 16% per level and has a 360 ms minimum.

@@ -1,8 +1,9 @@
 const assert=require('node:assert/strict')
 const noop=()=>{},grad=()=>({addColorStop:noop}),g=new Proxy({canvas:{},createLinearGradient:grad,createRadialGradient:grad},{get:(o,k)=>o[k]||noop})
 const elements={}
-global.document={getElementById:id=>elements[id]??={style:{},getContext:()=>g},createElement:()=>({getContext:()=>g})}
-const mock={classList:{add:noop,remove:noop},querySelector:()=>({}),querySelectorAll:()=>[]}
+global.document={getElementById:id=>elements[id]??={style:{},getContext:()=>g,classList:{add:noop,remove:noop},scrollIntoView:noop,click(){this.onclick()}},createElement:()=>({getContext:()=>g})}
+const classes=new Set()
+const mock={classList:{add:k=>classes.add(k),remove:k=>classes.delete(k),toggle:noop},querySelector:()=>({}),querySelectorAll:()=>[]}
 document.querySelector=()=>mock
 document.getElementById('human').cloneNode=()=>mock
 document.getElementById('boards').append=noop
@@ -193,6 +194,49 @@ for(const label of ['Solo','Impossible','Won','Lost','Computer score'])assert($(
 assert.deepEqual(JSON.parse(localStorage.vectorResults),results)
 results.push([1000,20,0,0]);renderHistory()
 assert($('history').innerHTML.includes('Unknown'))
+press('escape')
+const controller={index:0,mapping:'standard',connected:true,axes:[0,0],buttons:Array.from({length:17},()=>({pressed:false}))}
+Object.defineProperty(globalThis,'navigator',{value:{getGamepads:()=>[null,controller]},configurable:true})
+let tick=0
+function input(buttons=[],axes=[0,0],delta=16){
+ controller.buttons.forEach((b,i)=>b.pressed=buttons.includes(i))
+ controller.axes=axes
+ pollPad(tick+=delta)
+}
+function push(...buttons){input(buttons);input()}
+input();assert(classes.has('padConnected'))
+push(13);assert.equal(selected,$('versus'))
+push(0);assert.equal(state,'difficulty')
+push(13);push(0);assert.equal(match.index,1)
+push(8);assert.equal(state,'menu')
+push(12);push(0);assert.equal(state,'history')
+push(1);assert.equal(state,'menu')
+push(0);assert.equal(state,'play')
+input([0]);assert(drop)
+frame(last+100);frame(last+100);frame(last+100);frame(last+100)
+input([0]);assert(!drop);input()
+assert.equal(piece.color,0)
+const initialX=pos[0]
+input([],[-.22,0]);assert.equal(pos[0],initialX)
+input([],[.9,0]);assert.equal(pos[0],initialX+1)
+input([],[.9,0],120);assert.equal(pos[0],initialX+1)
+input([],[.9,0],220);assert.equal(pos[0],initialX+2)
+input();push(14);push(14)
+assert.equal(pos[0],initialX)
+for(const [axis,button] of [2,3,1].entries()){
+ const shapeBefore=cells(),expectedTurn=cells(...rotation(axis))
+ input([button]);input([button]);assert.deepEqual(cells(),expectedTurn);input()
+ push(button,axis%2?5:4);assert.deepEqual(cells(),shapeBefore)
+}
+press('arrowleft');assert(!padMode);assert(classes.has('padConnected'));assert.equal(pos[0],initialX-1)
+push(9);assert.equal(state,'paused')
+push(0);assert.equal(state,'play')
+controller.connected=false;input();assert(!classes.has('padConnected'));assert.equal(state,'paused');assert(!padMode)
+press('p');assert.equal(state,'play')
+press('escape');controller.connected=true
+push(13);push(13);push(0);assert(computer)
+push(2);assert.equal(delayMs(),50)
+push(8);assert.equal(state,'menu')
 console.log('Passed')
 `
 
